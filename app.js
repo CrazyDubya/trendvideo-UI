@@ -300,9 +300,9 @@ class TrendVideoApp {
             : `Last updated: ${new Date().toLocaleString()}`;
         
         gridDiv.innerHTML = videos.map((video, index) => `
-            <div class="video-card" onclick="window.open('${video.url}', '_blank')">
+            <div class="video-card" data-url="${this.escapeAttr(this.safeHttpUrl(video.url))}">
                 <div class="video-rank">#${index + 1}</div>
-                <img src="${video.thumbnail}" alt="${video.title}" class="video-thumbnail" 
+                <img src="${this.escapeAttr(this.safeHttpUrl(video.thumbnail) || 'https://via.placeholder.com/300x400/667eea/ffffff?text=Video')}" alt="${this.escapeAttr(video.title)}" class="video-thumbnail" 
                      onerror="this.src='https://via.placeholder.com/300x400/667eea/ffffff?text=Video'">
                 <div class="video-info">
                     <div class="video-title">${this.escapeHtml(video.title)}</div>
@@ -314,6 +314,13 @@ class TrendVideoApp {
                 </div>
             </div>
         `).join('');
+
+        gridDiv.querySelectorAll('.video-card').forEach(card => {
+            card.addEventListener('click', () => {
+                const url = card.dataset.url;
+                if (url) window.open(url, '_blank', 'noopener');
+            });
+        });
     }
 
     cacheResults(platform, videos) {
@@ -365,6 +372,23 @@ class TrendVideoApp {
             return (num / 1000).toFixed(1) + 'K';
         }
         return num.toString();
+    }
+
+    // For values placed inside a double-quoted HTML attribute.
+    escapeAttr(text) {
+        return String(text == null ? '' : text)
+            .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+            .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // Only absolute http(s) URLs are used for links and images; anything else becomes ''.
+    safeHttpUrl(value) {
+        try {
+            const u = new URL(String(value));
+            return (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : '';
+        } catch (e) {
+            return '';
+        }
     }
 
     escapeHtml(text) {
